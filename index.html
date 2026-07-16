@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2E6DA4">
+<title>Bethel Leader Rounding</title>
+<style>
+  :root{
+    --blue:#2E6DA4; --blue-dark:#245988; --blue-light:#eaf1f8;
+    --gray:#5b6672; --gray-light:#f4f6f8; --line:#d7dee6;
+    --white:#ffffff; --ok:#2e8b57; --warn:#c47d00; --urgent:#c0392b;
+    --radius:12px; --shadow:0 1px 3px rgba(20,40,70,.12);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--gray-light); color:#1e2833; font-size:17px; line-height:1.4;
+    padding-bottom:40px;
+  }
+  header{
+    background:linear-gradient(135deg,var(--blue),var(--blue-dark));
+    color:#fff; padding:18px 18px 16px; position:sticky; top:0; z-index:10;
+    box-shadow:var(--shadow);
+  }
+  header h1{margin:0; font-size:20px; font-weight:700; letter-spacing:.2px}
+  header .sub{margin-top:2px; font-size:13px; opacity:.9}
+  .wrap{max-width:560px; margin:0 auto; padding:16px}
+  .card{
+    background:var(--white); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px; margin-bottom:14px; box-shadow:var(--shadow);
+  }
+  label{display:block; font-weight:600; font-size:14px; color:var(--gray); margin:0 0 6px}
+  .req::after{content:" *"; color:var(--urgent); font-weight:700}
+  input[type=text], input[type=date], select, textarea{
+    width:100%; padding:13px 12px; font-size:16px; border:1px solid var(--line);
+    border-radius:10px; background:#fff; color:#1e2833; -webkit-appearance:none; appearance:none;
+  }
+  select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235b6672' stroke-width='3'><path d='M6 9l6 6 6-6'/></svg>");
+    background-repeat:no-repeat; background-position:right 12px center; padding-right:36px;}
+  textarea{min-height:96px; resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:none; border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-light)}
+  .field{margin-bottom:14px}
+  .field:last-child{margin-bottom:0}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .sev-group{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px}
+  .sev{
+    text-align:center; padding:12px 6px; border:1.5px solid var(--line); border-radius:10px;
+    font-weight:700; font-size:14px; cursor:pointer; background:#fff; user-select:none;
+  }
+  .sev small{display:block; font-weight:500; font-size:11px; color:var(--gray); margin-top:2px}
+  .sev.info.on{border-color:var(--ok); background:#eaf6ef; color:var(--ok)}
+  .sev.concern.on{border-color:var(--warn); background:#fdf3e0; color:var(--warn)}
+  .sev.urgent.on{border-color:var(--urgent); background:#fbeae8; color:var(--urgent)}
+  .toggle{display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .switch{position:relative; width:52px; height:30px; flex:0 0 auto}
+  .switch input{opacity:0; width:0; height:0}
+  .slider{position:absolute; inset:0; background:#c3ccd6; border-radius:30px; transition:.2s}
+  .slider:before{content:""; position:absolute; height:24px; width:24px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; box-shadow:0 1px 2px rgba(0,0,0,.3)}
+  .switch input:checked + .slider{background:var(--blue)}
+  .switch input:checked + .slider:before{transform:translateX(22px)}
+  #actionBox{display:none; margin-top:14px; padding-top:14px; border-top:1px dashed var(--line)}
+  #actionBox.on{display:block}
+  button.submit{
+    width:100%; padding:16px; font-size:18px; font-weight:700; color:#fff; background:var(--blue);
+    border:none; border-radius:12px; cursor:pointer; box-shadow:var(--shadow);
+  }
+  button.submit:active{background:var(--blue-dark)}
+  button.submit:disabled{opacity:.55}
+  .hint{font-size:12.5px; color:var(--gray); margin-top:6px}
+  .phi{background:#fbeae8; border:1px solid #f0c7c1; color:#8f2c1f; font-size:12.5px; padding:10px 12px; border-radius:10px; margin-bottom:14px; font-weight:600}
+  .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(120%); background:#1e2833; color:#fff; padding:13px 18px; border-radius:12px; font-weight:600; font-size:15px; box-shadow:0 4px 16px rgba(0,0,0,.3); transition:.35s; z-index:50; max-width:90%; text-align:center}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast.err{background:var(--urgent)}
+  .recent h2{font-size:14px; color:var(--gray); margin:0 0 10px; text-transform:uppercase; letter-spacing:.5px}
+  .r-item{display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--gray-light); font-size:14px}
+  .r-item:last-child{border-bottom:none}
+  .dot{flex:0 0 auto; width:10px; height:10px; border-radius:50%; margin-top:5px}
+  .dot.info{background:var(--ok)} .dot.concern{background:var(--warn)} .dot.urgent{background:var(--urgent)}
+  .r-item .meta{color:var(--gray); font-size:12px}
+  .whoami{font-size:13px; opacity:.95; margin-top:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .whoami a{color:#fff; text-decoration:underline; cursor:pointer; font-weight:600}
+  .footer{text-align:center; font-size:11.5px; color:#93a0ac; margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bethel Leader Rounding</h1>
+  <div class="sub">Skilled Nursing &middot; log what you see on the floor</div>
+  <div class="whoami" id="whoami"></div>
+</header>
+
+<div class="wrap">
+
+  <!-- Identity card (first visit) -->
+  <div class="card" id="idCard">
+    <div class="field">
+      <label class="req" for="obsName">Your name</label>
+      <input type="text" id="obsName" autocomplete="name" placeholder="e.g. First L.">
+      <div class="hint">Saved on this phone so you don't retype it. Staff name only &mdash; never a resident's name.</div>
+    </div>
+    <div class="field">
+      <label for="obsRole">Your role / department</label>
+      <select id="obsRole">
+        <option value="">Select&hellip;</option>
+        <option>Administrator</option>
+        <option>Director of Nursing (DON)</option>
+        <option>Assistant DON / Nurse Manager</option>
+        <option>MDS Coordinator</option>
+        <option>Social Services</option>
+        <option>Activities</option>
+        <option>Dietary Manager</option>
+        <option>Housekeeping / Laundry</option>
+        <option>Maintenance</option>
+        <option>Business Office</option>
+        <option>Staff Development / Infection Prevention</option>
+        <option>Therapy / Rehab</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <button class="submit" id="saveId">Start rounding</button>
+  </div>
+
+  <!-- Rounding form -->
+  <form id="roundForm" style="display:none">
+    <div class="phi">Reminder: no resident names or health details. Use room numbers or areas only.</div>
+
+    <div class="card">
+      <div class="field row2">
+        <div>
+          <label class="req" for="category">Category</label>
+          <select id="category" required>
+            <option value="">Select&hellip;</option>
+            <option>Safety</option>
+            <option>Care &amp; Clinical Quality</option>
+            <option>Environment / Housekeeping</option>
+            <option>Dietary / Nutrition</option>
+            <option>Staffing / People</option>
+            <option>Resident Experience</option>
+            <option>Maintenance / Facilities</option>
+            <option>Infection Control</option>
+            <option>Documentation / Compliance</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="req" for="location">Location</label>
+          <select id="location" required>
+            <option value="">Select&hellip;</option>
+            <option>Resident Room</option>
+            <option>Hallway / Corridor</option>
+            <option>Nurses' Station</option>
+            <option>Dining Room</option>
+            <option>Activity / Common Area</option>
+            <option>Shower / Bathing Room</option>
+            <option>Medication Room</option>
+            <option>Kitchen / Dietary</option>
+            <option>Rehab / Therapy</option>
+            <option>Laundry</option>
+            <option>Lobby / Entrance</option>
+            <option>Courtyard / Outdoor</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="roomDetail">Room # or specific spot <span style="font-weight:400;color:#93a0ac">(optional)</span></label>
+        <input type="text" id="roomDetail" placeholder="e.g. Rm 214, or east hall">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <label class="req">How does it look?</label>
+        <div class="sev-group" id="sevGroup">
+          <div class="sev info on" data-sev="info">Good<small>on track</small></div>
+          <div class="sev concern" data-sev="concern">Concern<small>needs eyes</small></div>
+          <div class="sev urgent" data-sev="urgent">Urgent<small>act now</small></div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="req" for="observation">What did you observe?</label>
+        <textarea id="observation" required placeholder="What you saw. Positive recognition counts too."></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toggle">
+        <div>
+          <label style="margin:0">Needs a follow-up action?</label>
+          <div class="hint">Turn on to create a tracked action item.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="actionNeeded"><span class="slider"></span></label>
+      </div>
+      <div id="actionBox">
+        <div class="field">
+          <label class="req" for="actionDesc">What needs to happen?</label>
+          <textarea id="actionDesc" placeholder="The fix or follow-up."></textarea>
+        </div>
+        <div class="field row2">
+          <div>
+            <label class="req" for="assignedTo">Owner</label>
+            <select id="assignedTo">
+              <option value="">Select&hellip;</option>
+              <option>Administrator</option>
+              <option>Director of Nursing (DON)</option>
+              <option>Assistant DON / Nurse Manager</option>
+              <option>MDS Coordinator</option>
+              <option>Social Services</option>
+              <option>Activities</option>
+              <option>Dietary Manager</option>
+              <option>Housekeeping / Laundry</option>
+              <option>Maintenance</option>
+              <option>Business Office</option>
+              <option>Staff Development / Infection Prevention</option>
+              <option>Therapy / Rehab</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="req" for="dueDate">Due</label>
+            <input type="date" id="dueDate">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="submit" id="submitBtn" type="submit">Submit observation</button>
+    <div class="footer">Bethel Senior Living &middot; 2280 Dockery Ave, Selma CA</div>
+  </form>
+
+  <!-- Recent this session -->
+  <div class="card recent" id="recentCard" style="display:none">
+    <h2>Logged this session</h2>
+    <div id="recentList"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---- Supabase config ---- */
+const SB_URL = "https://xjoaehggngmsfplwoqbb.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhqb2FlaGdnbmdtc2ZwbHdvcWJiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyMTk1MzMsImV4cCI6MjA5OTc5NTUzM30.0Oxpz8n-7R-OGyjATZ6Yf9w2AhkfM9EDrM3sxQWISps";
+const REST = SB_URL + "/rest/v1/";
+const HEADERS = {
+  "apikey": SB_KEY,
+  "Authorization": "Bearer " + SB_KEY,
+  "Content-Type": "application/json",
+  "Prefer": "return=representation"
+};
+
+/* ---- element refs ---- */
+const $ = s => document.querySelector(s);
+const idCard=$("#idCard"), form=$("#roundForm"), recentCard=$("#recentCard");
+let severity="info", rounder={name:"",role:""};
+
+/* ---- identity persistence (this phone) ---- */
+function loadRounder(){
+  try{
+    rounder.name = localStorage.getItem("bethel_name")||"";
+    rounder.role = localStorage.getItem("bethel_role")||"";
+  }catch(e){}
+}
+function showWho(){
+  if(rounder.name){
+    $("#whoami").innerHTML = "Rounding as <strong>"+esc(rounder.name)+"</strong>"+
+      (rounder.role?" &middot; "+esc(rounder.role):"")+" &nbsp;<a id='notme'>Not you?</a>";
+    $("#notme").onclick = ()=>{ idCard.style.display="block"; form.style.display="none"; recentCard.style.display="none"; window.scrollTo(0,0); };
+  } else { $("#whoami").innerHTML=""; }
+}
+function esc(s){return (s||"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* ---- init ---- */
+loadRounder();
+if(rounder.name){ idCard.style.display="none"; form.style.display="block"; }
+else { idCard.style.display="block"; form.style.display="none"; }
+showWho();
+$("#obsName").value=rounder.name; $("#obsRole").value=rounder.role;
+// default due date = today + 3
+(function(){ const d=new Date(); d.setDate(d.getDate()+3); $("#dueDate").value=d.toISOString().slice(0,10); })();
+
+$("#saveId").onclick = ()=>{
+  const n=$("#obsName").value.trim(); const r=$("#obsRole").value;
+  if(!n){ toast("Please enter your name",true); return; }
+  rounder.name=n; rounder.role=r;
+  try{ localStorage.setItem("bethel_name",n); localStorage.setItem("bethel_role",r); }catch(e){}
+  idCard.style.display="none"; form.style.display="block"; showWho(); window.scrollTo(0,0);
+};
+
+/* ---- severity picker ---- */
+$("#sevGroup").addEventListener("click", e=>{
+  const el=e.target.closest(".sev"); if(!el) return;
+  severity=el.dataset.sev;
+  document.querySelectorAll(".sev").forEach(s=>s.classList.remove("on"));
+  el.classList.add("on");
+});
+
+/* ---- action toggle ---- */
+$("#actionNeeded").addEventListener("change", e=>{
+  $("#actionBox").classList.toggle("on", e.target.checked);
+});
+
+/* ---- toast ---- */
+let toastTimer;
+function toast(msg, isErr){
+  const t=$("#toast"); t.textContent=msg; t.classList.toggle("err",!!isErr); t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"), 3200);
+}
+
+/* ---- recent list (session only) ---- */
+const recent=[];
+function renderRecent(){
+  if(!recent.length){ recentCard.style.display="none"; return; }
+  recentCard.style.display="block";
+  $("#recentList").innerHTML = recent.map(r=>
+    "<div class='r-item'><span class='dot "+r.severity+"'></span><div><div>"+esc(r.observation)+
+    "</div><div class='meta'>"+esc(r.category)+" &middot; "+esc(r.location)+
+    (r.action?" &middot; action → "+esc(r.action):"")+" &middot; "+r.time+"</div></div></div>"
+  ).join("");
+}
+
+/* ---- submit ---- */
+form.addEventListener("submit", async e=>{
+  e.preventDefault();
+  const category=$("#category").value, location=$("#location").value;
+  const roomDetail=$("#roomDetail").value.trim();
+  let observation=$("#observation").value.trim();
+  const actionNeeded=$("#actionNeeded").checked;
+  if(!category||!location||!observation){ toast("Fill in category, location, and observation",true); return; }
+  if(roomDetail) observation = "["+roomDetail+"] "+observation;
+
+  let assignedTo="", dueDate="", actionDesc="";
+  if(actionNeeded){
+    actionDesc=$("#actionDesc").value.trim(); assignedTo=$("#assignedTo").value; dueDate=$("#dueDate").value;
+    if(!actionDesc||!assignedTo||!dueDate){ toast("Complete the action fields (what, owner, due date)",true); return; }
+  }
+
+  const btn=$("#submitBtn"); btn.disabled=true; btn.textContent="Saving…";
+  try{
+    const obsRow={
+      observer_name:rounder.name, observer_role:rounder.role||null, department:rounder.role||null,
+      location, category, observation, severity,
+      action_needed:actionNeeded, action_description:actionNeeded?actionDesc:null,
+      source:"web_app"
+    };
+    const res=await fetch(REST+"rounding_observations",{method:"POST",headers:HEADERS,body:JSON.stringify(obsRow)});
+    if(!res.ok) throw new Error("obs "+res.status+" "+(await res.text()));
+    const saved=(await res.json())[0];
+
+    if(actionNeeded){
+      const prio = severity==="urgent" ? "high" : (severity==="concern" ? "normal" : "normal");
+      const actRow={
+        title:actionDesc.slice(0,140), description:actionDesc, category,
+        source_type:"rounding", source_id:saved.id,
+        assigned_to:assignedTo, due_date:dueDate,
+        status:"open", priority:prio
+      };
+      const ares=await fetch(REST+"action_items",{method:"POST",headers:HEADERS,body:JSON.stringify(actRow)});
+      if(!ares.ok) throw new Error("action "+ares.status+" "+(await ares.text()));
+    }
+
+    recent.unshift({observation, category, location, severity, action:actionNeeded?actionDesc:"", time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})});
+    renderRecent();
+    // reset for next observation, keep identity
+    $("#category").value=""; $("#location").value=""; $("#roomDetail").value="";
+    $("#observation").value=""; $("#actionNeeded").checked=false; $("#actionBox").classList.remove("on");
+    $("#actionDesc").value=""; $("#assignedTo").value="";
+    severity="info"; document.querySelectorAll(".sev").forEach(s=>s.classList.remove("on")); document.querySelector(".sev.info").classList.add("on");
+    (function(){ const d=new Date(); d.setDate(d.getDate()+3); $("#dueDate").value=d.toISOString().slice(0,10); })();
+    toast(actionNeeded?"Logged ✓ action item created":"Logged ✓ thank you");
+    window.scrollTo({top:0,behavior:"smooth"});
+  }catch(err){
+    toast("Couldn't save — check signal & retry",true);
+    console.error(err);
+  }finally{
+    btn.disabled=false; btn.textContent="Submit observation";
+  }
+});
+</script>
+</body>
+</html>
